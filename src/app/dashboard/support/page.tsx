@@ -1,5 +1,4 @@
 "use client";
-
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
@@ -28,14 +27,7 @@ export default function SupportPage() {
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState<string | null>(null);
   const [me, setMe] = useState<MeResponse["user"] | null>(null);
-
   const [copied, setCopied] = useState(false);
-
-  // ✅ PLACEHOLDER: paste your Talk.to / Tawk.to widget script URL here when you get it.
-  // Example formats often look like:
-  //   https://embed.tawk.to/XXXXXXXX/1XXXXXXX
-  // Keep it as a full URL string.
-  const TALKTO_WIDGET_SRC = "https://embed.tawk.to/69427594e999ab1981c83799/1jclpmjqf";
 
   const supportIdentity = useMemo(() => {
     const name = me?.name || me?.username || "Investor";
@@ -49,13 +41,11 @@ export default function SupportPage() {
     async function load() {
       const token =
         typeof window !== "undefined" ? localStorage.getItem("token") : null;
-
       if (!token) {
         setErr("You are not logged in.");
         setLoading(false);
         return;
       }
-
       try {
         setErr(null);
         const data = (await apiFetch("/api/auth/me", {}, token)) as MeResponse;
@@ -66,37 +56,8 @@ export default function SupportPage() {
         setLoading(false);
       }
     }
-
     load();
   }, []);
-
-  // Inject Talk.to / Tawk.to widget script
-  useEffect(() => {
-    if (!TALKTO_WIDGET_SRC) return;
-
-    // Avoid double-inject
-    const existing = document.querySelector<HTMLScriptElement>(
-      'script[data-talkto="true"]'
-    );
-    if (existing) return;
-
-    // ✅ Match Tawk.to snippet globals
-    (window as any).Tawk_API = (window as any).Tawk_API || {};
-    (window as any).Tawk_LoadStart = new Date();
-
-    const s = document.createElement("script");
-    s.async = true;
-    s.src = TALKTO_WIDGET_SRC;
-    s.charset = "UTF-8";
-    s.setAttribute("crossorigin", "*");
-    s.setAttribute("data-talkto", "true");
-    document.body.appendChild(s);
-
-    return () => {
-      // Optional cleanup (usually you keep widget loaded)
-      // document.body.removeChild(s);
-    };
-  }, [TALKTO_WIDGET_SRC]);
 
   async function copyUserId() {
     try {
@@ -145,7 +106,6 @@ export default function SupportPage() {
               your User ID when contacting support.
             </p>
           </div>
-
           <div className="inline-flex items-center gap-2 rounded-xl border border-gray-800 bg-black/70 px-3 py-2 text-[11px] text-gray-300">
             <ShieldCheck className="h-4 w-4 text-accentGold" />
             <span>Security-first support</span>
@@ -153,35 +113,16 @@ export default function SupportPage() {
         </div>
       </div>
 
-      {/* Widget status */}
-      {!TALKTO_WIDGET_SRC ? (
-        <div className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-5 sm:p-6 text-xs sm:text-sm text-amber-100 flex gap-2">
-          <AlertTriangle className="h-4 w-4 mt-[2px] text-amber-200" />
-          <div className="space-y-1">
-            <div className="font-semibold">
-              Talk.to widget placeholder is not configured yet.
-            </div>
-            <div className="text-amber-100/80">
-              Paste your widget script URL into{" "}
-              <span className="text-amber-100 font-semibold">
-                TALKTO_WIDGET_SRC
-              </span>{" "}
-              inside this page file to enable live chat.
-            </div>
+      {/* ✅ Widget status (Updated for Smartsupp) */}
+      <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-5 sm:p-6 text-xs sm:text-sm text-emerald-100 flex gap-2">
+        <CheckCircle2 className="h-4 w-4 mt-[2px] text-emerald-300" />
+        <div>
+          <div className="font-semibold">Smartsupp Live Chat is enabled.</div>
+          <div className="text-emerald-100/80">
+            Click the chat bubble in the bottom right corner of your screen to start a conversation with our support team.
           </div>
         </div>
-      ) : (
-        <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-5 sm:p-6 text-xs sm:text-sm text-emerald-100 flex gap-2">
-          <CheckCircle2 className="h-4 w-4 mt-[2px] text-emerald-300" />
-          <div>
-            <div className="font-semibold">Live chat is enabled.</div>
-            <div className="text-emerald-100/80">
-              {/* If the widget does not appear, confirm your script URL and domain
-              allowlist settings in Talk.to/Tawk.to. */}
-            </div>
-          </div>
-        </div>
-      )}
+      </div>
 
       {/* Main content */}
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,420px)]">
@@ -196,7 +137,7 @@ export default function SupportPage() {
                 Live support via chat
               </h2>
               <p className="mt-1 text-xs text-gray-400">
-                Use the chat widget to contact support regarding deposits,
+                Use the Smartsupp chat widget to contact support regarding deposits,
                 withdrawals, verification, or account access.
               </p>
             </div>
