@@ -36,7 +36,7 @@ export async function listDepositRequests(req: Request, res: Response) {
 }
 
 export async function approveDepositRequest(req: Request, res: Response) {
-  const id = req.params.id;
+  const id = String(req.params.id);
 
   const tx = await prisma.transaction.findUnique({
     where: { id },
@@ -64,16 +64,16 @@ export async function approveDepositRequest(req: Request, res: Response) {
 
   const level1Referrer = level1ReferrerId
     ? await prisma.user.findUnique({
-        where: { id: level1ReferrerId },
-        select: {
-          id: true,
-          email: true,
-          name: true,
-          username: true,
-          referralCode: true,
-          referredById: true, // for level 2
-        },
-      })
+      where: { id: level1ReferrerId },
+      select: {
+        id: true,
+        email: true,
+        name: true,
+        username: true,
+        referralCode: true,
+        referredById: true, // for level 2
+      },
+    })
     : null;
 
   const level2ReferrerId = level1Referrer?.referredById || null;
@@ -81,15 +81,15 @@ export async function approveDepositRequest(req: Request, res: Response) {
   const level2Referrer =
     level2ReferrerId
       ? await prisma.user.findUnique({
-          where: { id: level2ReferrerId },
-          select: {
-            id: true,
-            email: true,
-            name: true,
-            username: true,
-            referralCode: true,
-          },
-        })
+        where: { id: level2ReferrerId },
+        select: {
+          id: true,
+          email: true,
+          name: true,
+          username: true,
+          referralCode: true,
+        },
+      })
       : null;
 
   const l1AmountCents =
@@ -265,7 +265,7 @@ export async function approveDepositRequest(req: Request, res: Response) {
 
 
 export async function rejectDepositRequest(req: Request, res: Response) {
-  const id = req.params.id;
+  const id = String(req.params.id);
   const { reason } = req.body as { reason?: string };
 
   const tx = await prisma.transaction.findUnique({
@@ -444,7 +444,7 @@ export async function listWithdrawalRequests(req: Request, res: Response) {
 }
 
 export async function approveWithdrawalRequest(req: AuthRequest, res: Response) {
-  const id = req.params.id;
+  const id = String(req.params.id);
 
   const w = await prisma.withdrawal.findUnique({
     where: { id },
@@ -494,7 +494,7 @@ export async function approveWithdrawalRequest(req: AuthRequest, res: Response) 
 }
 
 export async function rejectWithdrawalRequest(req: AuthRequest, res: Response) {
-  const id = req.params.id;
+  const id = String(req.params.id);
   const { reason } = req.body as { reason?: string };
 
   const w = await prisma.withdrawal.findUnique({
@@ -598,13 +598,13 @@ export async function adminListUsers(req: AuthRequest, res: Response) {
     const users = await prisma.user.findMany({
       where: search
         ? {
-            OR: [
-              { email: { contains: search, mode: "insensitive" } },
-              { username: { contains: search, mode: "insensitive" } },
-              { name: { contains: search, mode: "insensitive" } },
-              { referralCode: { contains: search, mode: "insensitive" } },
-            ],
-          }
+          OR: [
+            { email: { contains: search, mode: "insensitive" } },
+            { username: { contains: search, mode: "insensitive" } },
+            { name: { contains: search, mode: "insensitive" } },
+            { referralCode: { contains: search, mode: "insensitive" } },
+          ],
+        }
         : undefined,
       orderBy: { createdAt: "desc" },
       take: 300,
