@@ -32,7 +32,9 @@ export const env = {
     CLIENT_URL:
         process.env.CLIENT_URL ||
         process.env.NEXT_PUBLIC_APP_URL ||
-        "http://localhost:3000",
+        (process.env.VERCEL_URL
+            ? `https://${process.env.VERCEL_URL}`
+            : "http://localhost:3000"),
 
     ADMIN_EMAIL: process.env.ADMIN_EMAIL || "",
 };
