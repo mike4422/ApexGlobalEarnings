@@ -59,7 +59,9 @@ function fmtDate(d: string) {
 
 export default function WithdrawPage() {
   const [loading, setLoading] = useState(true);
+  // const [submitting, setSubmitting] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [showWithdrawNotice, setShowWithdrawNotice] = useState(false);
 
   const [wallets, setWallets] = useState<WalletsDTO | null>(null);
   const [summary, setSummary] = useState<WithdrawSummaryDTO | null>(null);
@@ -135,56 +137,56 @@ export default function WithdrawPage() {
   }, []);
 
   async function submit() {
-  if (!token) {
-    setErr("You are not logged in.");
-    return;
+    if (!token) {
+      setErr("You are not logged in.");
+      return;
+    }
+
+    setErr(null);
+    setMsg(null);
+
+    const amount = Number(form.amount);
+    if (!amount || Number.isNaN(amount) || amount <= 0) {
+      setErr("Enter a valid withdrawal amount.");
+      return;
+    }
+
+    // ✅ NEW: block if no available balance
+    const available = Number(summary?.available ?? 0);
+    if (available <= 0) {
+      setErr("You have no available balance to withdraw.");
+      return;
+    }
+
+    // ✅ NEW: block if amount exceeds available
+    if (amount > available) {
+      setErr(`Insufficient available balance. Available: $${available.toLocaleString()}`);
+      return;
+    }
+
+    // Must have destination wallet address saved
+    if (!destination?.address) {
+      setErr("No destination address saved for the selected asset/network. Update Wallet settings first.");
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const payload: any = { asset: form.asset, amount };
+      if (form.asset === "USDT") payload.network = form.network;
+
+      const res = await apiFetch("/api/withdrawals", { method: "POST", body: JSON.stringify(payload) }, token);
+
+      setMsg(res.message || "Withdrawal request submitted.");
+      setForm((p) => ({ ...p, amount: "" }));
+      await loadAll();
+    } catch (e: any) {
+      // ✅ Make sure we show readable message
+      setErr(e?.message || "Unable to submit withdrawal request.");
+    } finally {
+      setSubmitting(false);
+    }
   }
-
-  setErr(null);
-  setMsg(null);
-
-  const amount = Number(form.amount);
-  if (!amount || Number.isNaN(amount) || amount <= 0) {
-    setErr("Enter a valid withdrawal amount.");
-    return;
-  }
-
-  // ✅ NEW: block if no available balance
-  const available = Number(summary?.available ?? 0);
-  if (available <= 0) {
-    setErr("You have no available balance to withdraw.");
-    return;
-  }
-
-  // ✅ NEW: block if amount exceeds available
-  if (amount > available) {
-    setErr(`Insufficient available balance. Available: $${available.toLocaleString()}`);
-    return;
-  }
-
-  // Must have destination wallet address saved
-  if (!destination?.address) {
-    setErr("No destination address saved for the selected asset/network. Update Wallet settings first.");
-    return;
-  }
-
-  setSubmitting(true);
-  try {
-    const payload: any = { asset: form.asset, amount };
-    if (form.asset === "USDT") payload.network = form.network;
-
-    const res = await apiFetch("/api/withdrawals", { method: "POST", body: JSON.stringify(payload) }, token);
-
-    setMsg(res.message || "Withdrawal request submitted.");
-    setForm((p) => ({ ...p, amount: "" }));
-    await loadAll();
-  } catch (e: any) {
-    // ✅ Make sure we show readable message
-    setErr(e?.message || "Unable to submit withdrawal request.");
-  } finally {
-    setSubmitting(false);
-  }
-}
 
 
   if (loading) {
@@ -407,14 +409,52 @@ export default function WithdrawPage() {
             </div>
 
             {/* Submit */}
-            <button
+            {/* <button
               type="button"
-              onClick={submit}
+              // onClick={submit}
+              onClick={() => setShowWithdrawNotice(true)}
               disabled={submitting || !destination?.address}
               className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-accentGold px-4 py-2.5 text-sm font-semibold text-black hover:bg-yellow-400 transition disabled:opacity-60"
             >
               {submitting ? "Submitting..." : "Submit withdrawal request"}
+            </button> */}
+
+            {/* Submit */}
+            <button
+              type="button"
+              onClick={() => setShowWithdrawNotice(true)}
+              disabled={submitting || !destination?.address}
+              className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-accentGold px-4 py-2.5 text-sm font-semibold text-black hover:bg-yellow-400 transition disabled:opacity-60"
+            >
+              Submit withdrawal request
             </button>
+
+            {showWithdrawNotice && (
+              <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">
+                <div className="w-full max-w-md rounded-2xl border border-gray-700 bg-gray-950 p-6 shadow-2xl">
+                  <div className="flex items-center gap-3">
+                    <AlertTriangle className="h-6 w-6 text-yellow-400" />
+                    <h2 className="text-lg font-semibold text-white">
+                      Withdrawal Notice
+                    </h2>
+                  </div>
+
+                  <p className="mt-4 text-sm leading-6 text-gray-300">
+                    Before proceeding with your withdrawal, please contact our support
+                    team to verify whether any outstanding fees, taxes, or compliance
+                    requirements apply to your account.
+                  </p>
+
+                  <button
+                    type="button"
+                    onClick={() => setShowWithdrawNotice(false)}
+                    className="mt-6 w-full rounded-lg bg-accentGold px-4 py-2.5 text-sm font-semibold text-black hover:bg-yellow-400 transition"
+                  >
+                    OK
+                  </button>
+                </div>
+              </div>
+            )}
 
             <p className="text-[10px] text-gray-500">
               Admin will review your request. You will receive an email once it is approved or rejected.
